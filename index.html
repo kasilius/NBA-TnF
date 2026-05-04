@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تحدي المعرفة المطور</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #f1f5f9; --card: #ffffff; --primary: #0284c7;
+            --green: #10b981; --red: #ef4444;
+            --text: #1e293b; --border: #cbd5e1; --radius: 30px;
+        }
+
+        body.dk { --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --border: #334155; }
+
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Noto Kufi Arabic', sans-serif; }
+        body { background: var(--bg); color: var(--text); transition: 0.3s; }
+
+        .topbar { display: none; padding: 20px 30px; background: var(--card); border-bottom: 2px solid var(--border); justify-content: space-between; align-items: center; }
+        .topbar.show { display: flex; position: sticky; top: 0; z-index: 100; }
+
+        .main { max-width: 910px; margin: 40px auto; padding: 0 15px; }
+        .scr { display: none; }
+        .scr.on { display: block; animation: slideUp 0.4s ease-out; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card { 
+            background: var(--card); 
+            padding: 60px 40px; 
+            border-radius: var(--radius); 
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1); 
+            text-align: center; 
+            border: 2px solid var(--border); 
+            min-height: 520px; 
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .q-text { font-size: 2rem; font-weight: 800; line-height: 1.6; margin-bottom: 45px; }
+
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; width: 100%; }
+        .tf-rect { 
+            padding: 45px 20px; border-radius: 20px; border: 4px solid var(--border); 
+            cursor: pointer; font-size: 1.8rem; font-weight: 900; transition: 0.2s ease;
+            background: var(--bg); display: flex; align-items: center; justify-content: center;
+        }
+
+        .ans-correct { background-color: var(--green) !important; color: white !important; border-color: #065f46 !important; }
+        .ans-wrong { background-color: var(--red) !important; color: white !important; border-color: #991b1b !important; animation: shake 0.4s; }
+
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+
+        .fade-out { opacity: 0.3; pointer-events: none; }
+
+        .btn { padding: 15px 30px; border-radius: 15px; border: none; cursor: pointer; font-weight: 700; font-size: 1.1rem; display: inline-flex; align-items: center; gap: 8px; transition: 0.3s; }
+        .btn-p { background: var(--primary); color: white; }
+        .btn-o { background: transparent; border: 2px solid var(--border); color: var(--text-muted); }
+        .btn-danger { background: var(--red); color: white; padding: 5px 10px; font-size: 0.8rem; }
+
+        /* المودال (نافذة الإعدادات) */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+        .modal-overlay.show { display: flex; }
+        .modal { background: var(--card); padding: 30px; border-radius: 20px; width: 100%; max-width: 600px; max-height: 85vh; overflow-y: auto; border: 2px solid var(--primary); }
+        
+        .edit-item { background: var(--bg); padding: 15px; border-radius: 15px; margin-bottom: 15px; border: 1px solid var(--border); }
+        .edit-input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); margin: 10px 0; font-size: 1rem; }
+    </style>
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+    <div id="mainTitleDisplay" style="font-weight: 900; font-size: 1.4rem; color: var(--primary);">تحدي المعرفة</div>
+    <div style="display: flex; gap: 15px; align-items: center;">
+        <i class="fas fa-cog" onclick="openSettings()" style="cursor:pointer; font-size: 1.4rem;"></i>
+        <span id="tmVal" style="font-weight: 700; font-size: 1.4rem;">00:00</span>
+    </div>
+</header>
+
+<main class="main">
+    <section class="scr on" id="scrStart">
+        <div class="card">
+            <h1 id="heroTitle" style="font-size: 3rem; margin-bottom: 15px;">تحدي المعرفة</h1>
+            <p style="margin-bottom: 40px; color: var(--text-muted); font-size: 1.3rem;">اضغط على الترس في الأعلى لتعديل المحتوى</p>
+            <div style="display: flex; gap: 20px; justify-content: center;">
+                <button class="btn btn-p" onclick="startQuiz()" style="font-size: 1.5rem; padding: 20px 50px;">ابدأ الآن</button>
+                <button class="btn btn-o" onclick="openSettings()"><i class="fas fa-cog"></i> الإعدادات</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="scr" id="scrQuiz">
+        <div class="card">
+            <div id="qCount" style="font-size: 1.2rem; font-weight: 900; color: var(--primary); margin-bottom: 20px;"></div>
+            <div id="qtxt" class="q-text"></div>
+            <div class="options" id="optionsBox">
+                <div class="tf-rect" id="btnTrue" onclick="handleResponse(true)">صح</div>
+                <div class="tf-rect" id="btnFalse" onclick="handleResponse(false)">خطأ</div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- نافذة الإعدادات -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal">
+        <h2 style="margin-bottom: 20px;"><i class="fas fa-sliders-h"></i> إعدادات الاختبار</h2>
+        
+        <label>عنوان الاختبار:</label>
+        <input type="text" id="inputTitle" class="edit-input">
+        
+        <hr style="margin: 20px 0; opacity: 0.2;">
+        
+        <div id="editList"></div>
+        
+        <button class="btn btn-p" onclick="addQuestion()" style="background: #10b981; width: 100%; justify-content: center;"><i class="fas fa-plus"></i> إضافة سؤال جديد</button>
+        <button class="btn btn-p" style="width: 100%; margin-top: 15px; background: var(--primary);" onclick="saveSettings()">حفظ وإغلاق</button>
+    </div>
+</div>
+
+<script>
+    let appData = {
+        title: "تحدي المعرفة",
+        questions: [
+            {text: "هل الأرض كروية الشكل؟", answer: true},
+            {text: "هل الأسد حيوان أليف؟", answer: false}
+        ]
+    };
+
+    let currentIdx = 0;
+    let seconds = 0;
+    let canClick = true;
+    let timerStarted = false;
+
+    function startQuiz() {
+        document.getElementById('scrStart').classList.remove('on');
+        document.getElementById('scrQuiz').classList.add('on');
+        document.getElementById('topbar').classList.add('show');
+        if(!timerStarted) {
+            setInterval(updateTimer, 1000);
+            timerStarted = true;
+        }
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        if(currentIdx < appData.questions.length) {
+            canClick = true;
+            document.getElementById('qCount').innerText = `سؤال ${currentIdx + 1} / ${appData.questions.length}`;
+            document.getElementById('qtxt').innerText = appData.questions[currentIdx].text;
+            document.querySelectorAll('.tf-rect').forEach(el => el.className = "tf-rect");
+        } else {
+            document.getElementById('qtxt').innerText = "تم إنهاء التحدي! 🎉";
+            document.getElementById('optionsBox').style.display = 'none';
+        }
+    }
+
+    function handleResponse(choice) {
+        if(!canClick) return;
+        canClick = false;
+        const correct = appData.questions[currentIdx].answer;
+        const btn = choice ? document.getElementById('btnTrue') : document.getElementById('btnFalse');
+        const correctBtn = correct ? document.getElementById('btnTrue') : document.getElementById('btnFalse');
+
+        if(choice === correct) {
+            btn.classList.add('ans-correct');
+        } else {
+            btn.classList.add('ans-wrong');
+            correctBtn.classList.add('ans-correct');
+        }
+
+        setTimeout(() => {
+            currentIdx++;
+            renderQuestion();
+        }, 1200);
+    }
+
+    function updateTimer() {
+        seconds++;
+        let m = Math.floor(seconds/60).toString().padStart(2,'0');
+        let s = (seconds%60).toString().padStart(2,'0');
+        document.getElementById('tmVal').innerText = `${m}:${s}`;
+    }
+
+    // وظائف الإعدادات
+    function openSettings() {
+        document.getElementById('inputTitle').value = appData.title;
+        renderEditList();
+        document.getElementById('editModal').classList.add('show');
+    }
+
+    function renderEditList() {
+        const list = document.getElementById('editList');
+        list.innerHTML = appData.questions.map((q, i) => `
+            <div class="edit-item">
+                <textarea class="edit-input" oninput="appData.questions[${i}].text=this.value">${q.text}</textarea>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <select onchange="appData.questions[${i}].answer = (this.value === 'true')">
+                        <option value="true" ${q.answer ? 'selected' : ''}>صح</option>
+                        <option value="false" ${!q.answer ? 'selected' : ''}>خطأ</option>
+                    </select>
+                    <button class="btn btn-danger" onclick="removeQuestion(${i})">حذف</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function addQuestion() {
+        appData.questions.push({text: "سؤال جديد...", answer: true});
+        renderEditList();
+    }
+
+    function removeQuestion(index) {
+        appData.questions.splice(index, 1);
+        renderEditList();
+    }
+
+    function saveSettings() {
+        appData.title = document.getElementById('inputTitle').value;
+        document.getElementById('mainTitleDisplay').innerText = appData.title;
+        document.getElementById('heroTitle').innerText = appData.title;
+        document.getElementById('editModal').classList.remove('show');
+    }
+</script>
+</body>
+</html>
